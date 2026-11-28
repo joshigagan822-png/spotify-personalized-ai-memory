@@ -102,3 +102,54 @@ def test_official_mcp_protocol_discovery():
                 listing=await session.list_tools()
                 assert {t.name for t in listing.tools}=={"search_memory","add_explicit_preference","correct_memory","delete_memory","explain_memory_use","compose_context"}
     asyncio.run(check())
+
+def test_mcp_tool_roundtrip(tmp_path, monkeypatch):
+    import asyncio
+    import socket
+    import threading
+    import time
+    import httpx
+    import uvicorn
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    monkeypatch.delenv("RENDER_EXTERNAL_URL",raising=False)
+    app=create_app(str(tmp_path/"roundtrip.sqlite"),spotify_search=lambda *args:dict(available=False,tracks=[]))
+    sock=socket.socket()
+    sock.bind(("127.0.0.1",0))
+    sock.listen(32)
+    origin="http://127.0.0.1:"+str(sock.getsockname()[1])
+    server=uvicorn.Server(uvicorn.Config(app,log_level="error",lifespan="on"))
+    worker=threading.Thread(target=server.run,kwargs={"sockets":[sock]},daemon=True)
+    worker.start()
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            time.sleep(0.05)
+        assert server.started
+        with httpx.Client(base_url=origin) as client:
+            response=client.post("/v1/guest",json={})
+            assert response.is_success
+            token=client.cookies.get("lm_session")
+            async def roundtrip():
+                params=StdioServerParameters(command=sys.executable,
+                    args=[str(Path(__file__).resolve().parents[1]/"mcp_server.py")],
+                    env={"SPOTIFY_MEMORY_URL":origin,"SPOTIFY_MEMORY_TOKEN":token})
+                async with stdio_client(params) as (reader,writer):
+                    async with ClientSession(reader,writer) as session:
+                        await session.initialize()
+                        added=await session.call_tool("add_explicit_preference",{"artist":"Sonu Nigam"})
+                        assert not added.isError
+                        found=await session.call_tool("search_memory",{"query":"Sonu"})
+                        assert not found.isError
+                        assert "Sonu Nigam" in str(found)
+                        context=await session.call_tool("compose_context",{"query":"Sonu"})
+                        assert not context.isError
+                        assert "Sonu Nigam" in str(context)
+            asyncio.run(roundtrip())
+            assert client.get("/v1/state").json()["artists"]==["Sonu Nigam"]
+    finally:
+        server.should_exit=True
+        worker.join(timeout=5)
+        sock.close()
