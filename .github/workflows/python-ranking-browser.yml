@@ -1,4 +1,4 @@
-name: Python ranking browser test
+name: Python backend browser test
 on: [push, pull_request]
 jobs:
   browser:
@@ -8,10 +8,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: python -m pip install playwright
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt playwright
       - name: Check guest Home and search in Chrome
         run: |
-          node server.js > /tmp/spotify-browser-server.log 2>&1 &
+          python server.py > /tmp/spotify-browser-server.log 2>&1 &
           trap 'kill $!' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health/ready
           python - <<'PY'

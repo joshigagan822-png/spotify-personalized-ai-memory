@@ -1,6 +1,6 @@
 # Spotify Memory
 
-The Node.js server runs the recommendation scorer in Python 3. Install Python 3 alongside Node for local use, or use the Docker image. Set `PYTHON_BIN` to override the interpreter path. The evaluation notebook reads the same SQLite workspace format using Python.
+The FastAPI server and recommendation scorer run in Python. The existing HTML, JavaScript and CSS frontend and SQLite schema are unchanged. Node is only needed for the optional existing browser regression test. The evaluation notebook reads the same SQLite workspace format.
 
 Spotify Memory recommends songs, podcast episodes and playlists using your favourite artists, recent searches and item feedback. Try searching for **Ek Chumma** or **Blinding Lights**, play a result, then use **⋯ → View source** to see why it appeared.
 
@@ -44,7 +44,7 @@ Expand **Your workspace** in the sidebar to reveal these four pages.
 
 ```mermaid
 flowchart TD
- Browser[Browser] --> Server[Node HTTP server]
+ Browser[Browser] --> Server[Python FastAPI server]
  Server --> Session[Account or guest session]
  Session --> DB[SQLite]
  Server --> Catalog[Catalog adapter]
@@ -58,7 +58,7 @@ flowchart TD
  Browser --> Player[Spotify player]
 ```
 
-The Node 24 server serves HTML, JS, CSS and a same-origin JSON API. SQLite stores salted scrypt password hashes, hashed expiring sessions, rate windows and listener workspace documents. The browser uses a one-day HttpOnly SameSite cookie. New guests receive random identifiers. Opening the player is not recorded as a completed play.
+The Python FastAPI server serves HTML, JS, CSS and a same-origin JSON API. SQLite stores salted scrypt password hashes, hashed expiring sessions, rate windows and listener workspace documents. The browser uses a one-day HttpOnly SameSite cookie. New guests receive random identifiers. Opening the player is not recorded as a completed play.
 
 **Catalog sources.** The server refreshes featured titles and artwork through oEmbed up to once per hour. The Docker build downloads a pinned metadata file, deduplicates recordings by Spotify ID and builds the full-text index. Listener data lives in a separate database. [Source dataset](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset/tree/635b034f69257814eff850a5c2b3346fe458134f)
 
@@ -72,7 +72,7 @@ The Node 24 server serves HTML, JS, CSS and a same-origin JSON API. SQLite store
 | Artist and search memory | 0 | — | — |
 | Memory with feedback | 0 | — | — |
 
-No production listener sample was exported for this release. Run `npm run evaluate` or [the notebook](analysis/listening_eda.ipynb) against an authorized SQLite copy for current aggregate results.
+No production listener sample was exported for this release. Run `python scripts/evaluate.py` or [the notebook](analysis/listening_eda.ipynb) against an authorized SQLite copy for current aggregate results.
 
 ## API and deployment
 
@@ -90,11 +90,12 @@ No production listener sample was exported for this release. Run `npm run evalua
 
 With Docker Compose, run `docker compose up --build` from the repository root. The Docker build creates the recording index, and Compose mounts a named volume at `/app/runtime` for account data.
 
-For a local Node 24 installation, run these commands from the repository root. The first command requires Python 3 with SQLite FTS5 and internet access to download the catalog.
+For local use, install Python 3.11 or later and run these commands from the repository root. Building the optional catalog requires SQLite FTS5 and internet access.
 
 ```sh
-python3 scripts/index-catalog.py backend/catalog-index.sqlite
-npm start
+python -m pip install -r requirements.txt
+python scripts/index-catalog.py backend/catalog-index.sqlite
+python server.py
 ```
 
 Open [localhost:8000](http://127.0.0.1:8000). If you skip the indexing command, local fallback search is limited to the featured collection. The Docker image includes the index.
@@ -111,9 +112,10 @@ The public deployment runs on Render. Its free local filesystem is temporary. A 
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs account, recovery and ranking tests, plus desktop/mobile browser checks when Chrome or Chromium is available. |
-| `npm run evaluate` | Prints account-level aggregate ranking metrics from the database selected by `DATABASE_PATH`. |
-| `npm run build` | Copies the server, backend, migrations and frontend into `dist/server`. Generate the catalog index first to include it. |
+| `python -m pytest -q` | After installing requirements-dev.txt, runs Python API and ranking regression tests. |
+| `node --test tests/browser.test.js` | Optional desktop/mobile browser regression checks with Chrome or Chromium. |
+| `python scripts/evaluate.py` | Prints account-level aggregate ranking metrics from the database selected by `DATABASE_PATH`. |
+| `python scripts/build.py` | Copies the server, backend, migrations and frontend into `dist/server`. Generate the catalog index first to include it. |
 
 GitHub Actions runs evaluation, tests, build and syntax checks, builds the Docker image and scans it for vulnerabilities.
 

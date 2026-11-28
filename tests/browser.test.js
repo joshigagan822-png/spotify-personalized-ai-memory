@@ -24,7 +24,7 @@ test('desktop and narrow listening desk supports account signup, feedback and gu
   await new Promise(resolve=>reserve.listen(0,'127.0.0.1',resolve));
   const port=reserve.address().port;
   await new Promise(resolve=>reserve.close(resolve));
-  const app=spawn(process.execPath,['server.js','--port',String(port)],{env:{...process.env,DATABASE_PATH:join(dir,'test.sqlite')},stdio:'ignore'});
+  const app=spawn(process.env.PYTHON_BIN || 'python',['server.py','--port',String(port)],{env:{...process.env,DATABASE_PATH:join(dir,'test.sqlite')},stdio:'ignore'});
   const browser=spawn(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+dir+'/browser','about:blank'],{stdio:'ignore'});
   t.after(async()=>{browser.kill();app.kill();await delay(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});});
   const origin='http://127.0.0.1:'+port;

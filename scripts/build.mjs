@@ -1,1 +1,0 @@
-import {mkdirSync,cpSync,copyFileSync} from 'node:fs';mkdirSync('dist/server',{recursive:true});for(const dir of ['backend','drizzle','frontend'])cpSync(dir,'dist/server/'+dir,{recursive:true});copyFileSync('server.js','dist/server/index.js');

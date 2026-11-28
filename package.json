@@ -3,12 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "node server.js",
-    "test": "node --test tests/*.test.js",
-    "evaluate": "node scripts/evaluate.js",
-    "build": "node scripts/build.mjs"
+    "start": "python server.py",
+    "dev": "python server.py",
+    "test": "python -m pytest -q && node --test tests/browser.test.js",
+    "evaluate": "python scripts/evaluate.py",
+    "build": "python scripts/build.py"
   }
 }

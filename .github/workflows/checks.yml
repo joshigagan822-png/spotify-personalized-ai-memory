@@ -5,13 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm run evaluate
-      - run: npm test
-      - run: npm run build
-      - run: node --check dist/server/index.js
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python scripts/evaluate.py
+      - run: python -m pytest -q
+      - run: node --test tests/browser.test.js
+      - run: python scripts/build.py
+      - run: python -m compileall -q dist/server
       - name: Build deployment image
         run: docker build -t listening-memory:review .
       - name: Scan deployment image
