@@ -34,5 +34,7 @@ def initialize(filename):
             raise RuntimeError(f"Unsupported schema version {version}")
         db.execute("CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY, subject TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS recovery_keys(subject TEXT PRIMARY KEY, digest TEXT NOT NULL)")
+        from .memory_graph import initialize_graph
+        initialize_graph(db)
     finally:
         db.close()

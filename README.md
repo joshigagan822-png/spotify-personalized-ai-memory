@@ -122,3 +122,7 @@ GitHub Actions runs evaluation, tests, build and syntax checks, builds the Docke
 ### Password recovery
 
 Signup and reset accept 4–128 characters. Save the one-time recovery code shown after signup (existing accounts receive one on their next login). Choose **Forgot password?** on the login screen and enter the account email, saved code and a new password. A successful reset signs out existing sessions and replaces the used code. The server stores only the code digest.
+
+## Optional governed memory tools
+
+The additive Python memory layer provides a subject-scoped SQLite temporal graph, explicit-memory provenance, lightweight local lexical embeddings, cosine vector search and bounded context composition. The original UI and recommendation flow remain unchanged. An authenticated [MCP stdio bridge](docs/memory-layer.md) provides six narrow tools against the same application API. No synthetic listener data or external LLM is added. See the linked documentation for limitations, setup and safe deployment.

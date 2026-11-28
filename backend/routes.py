@@ -187,6 +187,10 @@ def handle(db, path, method, headers, body, origin, catalog, spotify_search):
     ensure(session and session["workspace_id"].startswith(("guest/", "account/")), "sign_in_required", 401)
     workspace = session["workspace_id"]
     limit(db, workspace, 240)
+    if post and path == "/v1/mcp-memory":
+        ensure(headers.get("authorization","").startswith("Bearer ") and not headers.get("x-listening-session"),"bearer_required",401)
+        from .memory_tools import execute
+        return execute(db,workspace,body,catalog.featured), 200, {}
     if post and path == "/v1/logout":
         db.execute("DELETE FROM sessions WHERE digest=?", (session["digest"],))
         return {}, 200, cookie("", 0, secure)
@@ -205,5 +209,7 @@ def handle(db, path, method, headers, body, origin, catalog, spotify_search):
             else:
                 rate(state, body)
             save(db, workspace, state)
+            from .memory_graph import sync_safely
+            sync_safely(db, workspace, state, clear=path=="/v1/memory" and body.get("action")=="clear")
         return dict(ok=True), 200, {}
     return dict(error="unknown_route"), 404, {}
