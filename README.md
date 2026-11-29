@@ -6,6 +6,8 @@ Spotify Memory recommends songs, podcast episodes and playlists using your favou
 
 [Open the listening workspace](https://spotify-personalized-ai-memory.onrender.com)
 
+**Demo video:** [Watch the project walkthrough (Google Drive)](https://drive.google.com/file/d/1dcg7YPf6Hh3W_JS_ouASJP7UYpi0wag-/view?usp=sharing)
+
 ![First visit with login, signup and guest access](docs/entry.jpg)
 
 ## Listening workflow
