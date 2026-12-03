@@ -1,9 +1,9 @@
-FROM python:3.13-slim AS catalog
+FROM python:3.15-slim AS catalog
 WORKDIR /build
 COPY scripts/index-catalog.py .
 RUN python index-catalog.py catalog-index.sqlite
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 WORKDIR /app
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
